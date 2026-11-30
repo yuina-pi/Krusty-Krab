@@ -131,16 +131,34 @@ button:focus-visible,input:focus-visible,a:focus-visible,li:focus-visible{outlin
 @media(max-width:900px){#stage{left:0}#panel{width:auto}}
 #modal{left:470px}@media(max-width:900px){#modal{left:0}}
 .rr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #e2c97a}.rr small{display:block;color:#4a6378;font-size:.78rem}.rr button{border:2px solid var(--ink);background:#fff;border-radius:999px;padding:4px 12px;font:inherit;cursor:pointer;white-space:nowrap}
+#rosterBox{margin-top:8px;font-size:.9rem}#rosterBox summary{cursor:pointer;font-weight:700}#rosterBox input{width:70%;padding:6px 8px;border:2px solid var(--ink);border-radius:8px;font:inherit}#rosterBox button{padding:6px 10px;border:2px solid var(--ink);background:#fff;border-radius:8px;font:inherit;cursor:pointer}#rosterBox small{display:block;color:#4a6378;margin-top:4px}
+#qv{position:fixed;top:0;bottom:0;left:0;right:0;z-index:14;background:var(--sand);display:flex;flex-direction:column;padding:12px 18px;gap:10px;overflow:auto}
+#qv[hidden]{display:none}
+.qvt{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.qvt b{font-size:1.2rem;flex:1}
+.qvt button,.qvt select{font:inherit;padding:8px 14px;border:2px solid var(--ink);border-radius:10px;background:#fff;cursor:pointer;font-weight:700}
+.qvb{flex:1;display:flex;gap:18px;align-items:flex-start;min-height:0}
+.qvb img{max-width:44%;max-height:70vh;object-fit:contain;border:3px solid var(--ink);border-radius:10px;background:#fff}
+.qvc{flex:1}.qvc h2{margin:0 0 14px;font-size:clamp(1.3rem,2.6vw,2.2rem);line-height:1.4}
+.qvo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.qo{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;padding:14px;border-radius:12px;background:var(--c);color:#fff;font-weight:800;font-size:clamp(1rem,1.9vw,1.6rem);min-height:92px}
+.qo .sh{font-size:1.6em}.qo em{font-style:normal;flex:1;position:relative;z-index:1}.qo b{position:relative;z-index:1;font-size:1.5em}
+.qo i{position:absolute;left:0;bottom:0;height:8px;background:rgba(255,255,255,.85)}
+.qo.dim{opacity:.35}.qo.ok{outline:6px solid #1f7a68}
+.qvn{font-size:clamp(1.2rem,2.4vw,2rem);font-weight:800;margin:6px 0}.qvn ol{margin:0;padding-left:1.4em}
+.qvf{font-size:1.2rem;font-weight:700}.pb{height:14px;background:#fff;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin-bottom:6px}.pb i{display:block;height:100%;background:var(--krab);transition:width .6s}
+@media(max-width:900px){.qvb{flex-direction:column}.qvb img{max-width:100%}.qvo{grid-template-columns:1fr}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="stage"></div>
 <aside id="panel"><button id="handle" type="button">⚓ 清單</button>
 <header><button id="back" type="button" hidden>← 全部小島</button><h1 id="ttl">蟹堡王小店長・即時看板</h1><p id="sub"></p><p id="st"></p>
-<label id="seatbox" hidden><input type="checkbox" id="seat"> 顯示答錯的座號</label></header>
+<details id="rosterBox"><summary>⚙️ 班級名單（用來判斷誰沒作答）</summary><input id="rst" placeholder="例如 1-40，或 1,2,3,第1組" aria-label="班級名單"> <button id="rsb" type="button">儲存</button><small id="rsn">沒設定時，只會比對已登入過的學生。</small></details>
+<label id="seatbox" hidden><input type="checkbox" id="seat"> 顯示座號（答錯／未作答）</label></header>
 <ul id="list"></ul></aside>
 <div id="lb" hidden></div>
 <div id="modal" hidden></div>
+<div id="qv" hidden></div>
 <script src="config.js"></script>
 <script type="module">
 const DATA={"islands": [{"id": "01", "name": "比奇堡新人報到", "blurb": "第 1 節：服儀、迎賓招呼與門市四大區域。", "items": []}, {"id": "02", "name": "海綿寶寶尋寶島", "blurb": "第 2 節：五大設備、四個動詞指令與異常回報。", "items": []}, {"id": "03", "name": "章魚哥陳列島", "blurb": "第 3 節：商品分類、英文標價與黃金視線陳列。", "items": []}, {"id": "04", "name": "蟹老闆收銀島", "blurb": "第 4 節：收銀八步驟、統編唸讀與找零。", "items": []}, {"id": "05", "name": "快閃服務舞台", "blurb": "第 5 節：三大促銷語塊與 30 秒快閃服務。", "items": []}, {"id": "06", "name": "蟹堡王本店", "blurb": "第 6 節：折扣海報配對、結帳流程與任務卡通關（占總分 70%）。", "items": []}, {"id": "07", "name": "認證小店長頒獎台", "blurb": "星數總覽、總分與「蟹堡王認證小店長」證書。", "items": []}]};
@@ -244,8 +262,10 @@ function openScene(id,done){
       try{
         const b64=await new Promise((res,rej)=>{const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(',')[1]); fr.onerror=rej; fr.readAsDataURL(blob)});
         const j=await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...getWho(),t:'rec',island:+id,step:stp,say:say||'',mime:blob.type||'audio/webm',data:b64})})).json();
-        if(!j.ok)throw 0; up.textContent='✅ 已送給老師';
-      }catch(e){up.disabled=false; up.textContent='📤 重新傳送'; p.textContent='傳送失敗，請檢查網路後再試一次。'}
+        if(!j.ok){up.disabled=false; up.textContent='📤 重新傳送'; p.textContent='傳送失敗：'+(j.err||'後台回傳錯誤')+'（請把這行字告訴老師）'; return}
+        if(!j.saved){up.disabled=false; up.textContent='📤 重新傳送'; p.textContent='後台沒有儲存這筆錄音，請老師把 Apps Script 重新部署成最新版本。'; return}
+        up.textContent='✅ 已送給老師'; p.textContent='老師已收到你的錄音。';
+      }catch(e){up.disabled=false; up.textContent='📤 重新傳送'; p.textContent='傳送失敗：後台沒有正確回應。請檢查網路，或請老師確認後台已重新部署並授權雲端硬碟。'}
     };
     const fb=()=>{ if(w.querySelector('label'))return; p.textContent='這個瀏覽器不允許直接錄音。請按下方按鈕，用手機的錄音功能錄好後，聲音會留在這個頁面。'; const l=document.createElement('label'); l.className='btn'; l.textContent='📱 用手機錄音器錄製'; const f=document.createElement('input'); f.type='file'; f.accept='audio/*'; f.setAttribute('capture',''); f.hidden=true; f.onchange=()=>{const x=f.files[0]; if(x)ready(x)}; l.append(f); w.insertBefore(l,a)};
     b.onclick=async()=>{
@@ -393,13 +413,17 @@ function select(i){
 function home(){cur=null; goto(HOME[0].clone(),HOME[1].clone()); render();}
 let PL=[],ANS=[],RECS=[],LAST={},showSeat=false,pass=sessionStorage.getItem('kk-pw')||'',timer=null;
 const QCOL=['#e8512f','#2d9cdb','#f5b82e','#8a63d2'], QSHP=['▲','◆','●','■'], KIND={q:'選擇題',Q:'加分題',n:'輸入金額',o:'依序排列'};
+const RK='kk-roster';
+function parseRoster(x){const out=[]; String(x||'').split(/[,，、\s]+/).filter(Boolean).forEach(w=>{const m=w.match(/^(\d+)[-~－](\d+)$/); if(m){for(let k=+m[1];k<=+m[2]&&k<=120;k++)out.push(String(k))} else out.push(w)}); return out}
+function rosterAll(){let x=''; try{x=localStorage.getItem(RK)||''}catch(e){} return [...new Set([...parseRoster(x),...PL.map(r=>String(r.id))])].sort((a,b)=>a.localeCompare(b,'zh-Hant',{numeric:true}))}
+const seatList=a=>a.length?(showSeat?'：'+a.map(esc).join('、'):''):'';
 const ts=v=>typeof v==='number'?v:(Date.parse(v)||0), present=r=>Date.now()-Math.max(ts(r.updated),LAST[r.id]||0)<120000;
 const here=n=>PL.filter(r=>present(r)&&+r.cur===n), fin=n=>PL.filter(r=>+r['s'+n]>0);
 function qstats(){
   const by={}, S={};
   ANS.filter(a=>+a[2]===6).sort((a,b)=>a[0]-b[0]).forEach(a=>{const k=a[1]+'|'+a[3]; (by[k]=by[k]||[]).push(a)});
   Object.values(by).forEach(arr=>{
-    const f=arr[0], st=+f[3], o=S[st]=S[st]||{n:0,ok:0,picks:{},miss:[]};
+    const f=arr[0], st=+f[3], o=S[st]=S[st]||{n:0,ok:0,picks:{},miss:[],ids:[]}; o.ids.push(String(f[1]));
     const good=f[4]==='o'?+f[7]===1:+f[6]===1; o.n++; if(good)o.ok++; else o.miss.push(String(f[1]));
     if(f[4]!=='o')o.picks[f[5]]=(o.picks[f[5]]||0)+1;
   });
@@ -414,10 +438,13 @@ async function playRec(id,b){
 function summary(ul,n){
   const sid='0'+n;
   if(SCENES[sid]){const g=document.createElement('li'); g.className='go'; g.tabIndex=0; g.textContent='👀 預覽這座島的題目（與學生相同畫面）'; g.onclick=()=>openScene(sid,()=>{}); g.onkeydown=e=>{if(e.key==='Enter')g.click()}; ul.append(g);}
+  if(SCENES[sid]){const g2=document.createElement('li'); g2.className='go'; g2.tabIndex=0; g2.textContent='📺 全螢幕題目檢視（可自由切換題目）'; g2.onclick=()=>openQV(n); g2.onkeydown=e=>{if(e.key==='Enter')g2.click()}; ul.append(g2);}
   const f=fin(n), avg=f.length?(f.reduce((a,r)=>a+(+r['s'+n]),0)/f.length).toFixed(1):'—', sp=f.filter(r=>+r['p'+n]).length, rc=PL.reduce((a,r)=>a+(+r['c'+n]||0),0);
   const li=document.createElement('li'); li.className='note';
   li.innerHTML=`完成 ${f.length} / ${PL.length} 人　平均星數 ${avg}<br>🗣️ 開口練習完成 ${sp} 人　🎙️ 錄音 ${rc} 次<br>目前在這座島：${here(n).map(r=>esc(r.id)).join('、')||'—'}`; ul.append(li);
+  { const done=new Set(f.map(r=>String(r.id))), m=rosterAll().filter(id=>!done.has(id)), lm=document.createElement('li'); lm.className='note'; lm.innerHTML=`⏳ 還沒完成這座島：${m.length} 人${seatList(m).replace(/^：/,'：')}`; ul.append(lm); }
   const rs=RECS.filter(r=>+r[2]===n);
+  { const dg=document.createElement('li'); dg.className='note'; dg.textContent=`🎙️ 後台共收到 ${RECS.length} 筆錄音（這座島 ${rs.length} 筆）`; ul.append(dg); }
   if(rs.length){
     const lr=document.createElement('li'); lr.className='note'; lr.innerHTML=`<b>🎙️ 學生送來的錄音（${rs.length}）</b>`;
     rs.slice(-30).reverse().forEach(r=>{const row=document.createElement('div'); row.className='rr'; row.innerHTML=`<span>座號 ${esc(r[1])}・第 ${+r[3]+1} 步<small>${esc(r[4])}</small></span>`; const b=document.createElement('button'); b.textContent='▶ 播放'; b.onclick=()=>playRec(r[5],b); row.append(b); lr.append(row);});
@@ -438,11 +465,12 @@ function questionCards(ul){
         if(st[0]==='n')h+=Object.entries(o.picks).filter(([v])=>Number(v.replace(/[^\d.]/g,''))!==st[2]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([v,c])=>`<span class="chip">${esc(v)} × ${c}</span>`).join('');}
       if(showSeat&&o.miss.length)h+=`<div class="seats">✗ 一次答錯：${o.miss.map(esc).join('、')}</div>`;
     } else h+='<div class="big">尚無作答</div>';
+    { const ans=new Set(o?o.ids:[]), m=rosterAll().filter(id=>!ans.has(id)); h+=`<div class="seats miss">⏳ 還沒作答：${m.length} 人${seatList(m)}</div>`; }
     li.innerHTML=h; ul.append(li);
   });
 }
 function render(){
-  const ul=$('#list'), top=ul.scrollTop; ul.innerHTML=''; $('#back').hidden=cur===null; $('#seatbox').hidden=cur!==5;
+  const ul=$('#list'), top=ul.scrollTop; ul.innerHTML=''; $('#back').hidden=cur===null; $('#seatbox').hidden=!(cur!==null&&cur<6);
   labels.forEach((l,i)=>{l.classList.toggle('on',i===cur); const d=data[i], c=i<6?here(i+1).length:0; l.textContent=`${d.id} ${d.name}${c?` 👥${c}`:''}`;});
   if(cur===null){
     $('#ttl').textContent='蟹堡王小店長・即時看板'; $('#sub').textContent=`已登入 ${PL.length} 人，目前在線 ${PL.filter(present).length} 人，完成六座島 ${PL.filter(r=>r.doneAt).length} 人`;
@@ -454,7 +482,7 @@ function render(){
     const d=data[cur]; $('#ttl').textContent=`${d.id} ${d.name}`; $('#sub').textContent=d.blurb||'';
     summary(ul,cur+1); if(cur===5)questionCards(ul);
   }
-  ul.scrollTop=top;
+  ul.scrollTop=top; if(QV)drawQV();
 }
 const setSt=t=>{$('#st').textContent=t};
 async function pull(){
@@ -463,7 +491,7 @@ async function pull(){
     const j=await (await fetch(API+'?pass='+encodeURIComponent(pass))).json();
     if(!j.ok){setSt('密碼錯誤，或後台尚未部署'); sessionStorage.removeItem('kk-pw'); clearInterval(timer); pass=''; return askPass()}
     PL=j.rows||[]; ANS=j.answers||[]; RECS=j.recs||[]; LAST={}; ANS.forEach(a=>{LAST[a[1]]=Math.max(LAST[a[1]]||0,+a[0])});
-    setSt('已更新 '+new Date().toLocaleTimeString('zh-TW')); render();
+    setSt('已更新 '+new Date().toLocaleTimeString('zh-TW')+(j.ver>=3?`（後台 v${j.ver}）`:'　⚠️ 後台是舊版，請重新部署')); render();
   }catch(e){setSt('連線失敗，稍後自動重試')}
 }
 function askPass(){
@@ -500,6 +528,39 @@ async function reveal(){
   rs.slice(3,10).forEach((r,k)=>{const li=document.createElement('li'); li.style.animationDelay=k*.25+'s'; li.innerHTML=`<span>${k+4}　${esc(r.id)}</span><b>${r.total} 分</b>`; lst.append(li);});
   rv.textContent='↻ 再揭曉一次'; rv.hidden=false;
 }
+
+/* ---- 全螢幕題目檢視 ---- */
+let QV=null;
+const qvList=n=>{const sc=SCENES['0'+n]; return sc?sc.s.map((st,i)=>[st,i]).filter(([st])=>KIND[st[0]]):[]};
+function openQV(n){QV={n,pos:0,reveal:false}; $('#qv').hidden=false; drawQV();}
+function closeQV(){QV=null; $('#qv').hidden=true;}
+function drawQV(){
+  const el=$('#qv'); if(!QV){el.hidden=true; return}
+  if(document.activeElement&&document.activeElement.id==='qvs')return;
+  const list=qvList(QV.n); if(!list.length){closeQV(); return}
+  QV.pos=Math.max(0,Math.min(list.length-1,QV.pos));
+  const [st,i]=list[QV.pos], o=QV.n===6?qstats()[i]:null, R=rosterAll(), z=st[4], src=z==='task'?TASKIMG:z, rv=QV.reveal;
+  let body='';
+  if(st[0]==='q'||st[0]==='Q'){
+    const L=st[2].length, ord=st[2].map((_,k)=>(k+i)%L), tot=o?o.n:0;
+    body='<div class="qvo">'+ord.map((k,j)=>{const c=o?(o.picks[st[2][k]]||0):0, p=tot?Math.round(c/tot*100):0; return `<div class="qo ${rv?(k===0?'ok':'dim'):''}" style="--c:${QCOL[j%4]}"><span class="sh">${QSHP[j%4]}</span><em>${esc(st[2][k])}${rv&&k===0?' ✔':''}</em>${o?`<b>${c}</b><i style="width:${p}%"></i>`:''}</div>`}).join('')+'</div>';
+  } else if(st[0]==='n'){
+    body=`<div class="qvn">${rv?`答案：<b>${st[2]}</b> 元`:'請學生輸入金額'}</div>`+(o?`<div class="big">一次答對 ${Math.round(o.ok/o.n*100)}%（${o.ok}/${o.n}）</div>`+Object.entries(o.picks).filter(([v])=>Number(v.replace(/[^\d.]/g,''))!==st[2]).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([v,c])=>`<span class="chip">${esc(v)} × ${c}</span>`).join(''):'');
+  } else {
+    body=`<div class="qvn">${rv?'<ol>'+st[2].map(x=>`<li>${esc(x)}</li>`).join('')+'</ol>':'請學生依序點出正確順序'}</div>`+(o?`<div class="big">一次排對 ${Math.round(o.ok/o.n*100)}%（${o.ok}/${o.n}）</div>`:'');
+  }
+  let foot;
+  if(QV.n===6){const ans=new Set(o?o.ids:[]), un=R.filter(id=>!ans.has(id)), a=R.length-un.length, p=R.length?Math.round(a/R.length*100):0;
+    foot=`<div class="pb"><i style="width:${p}%"></i></div><div>✅ 已作答 ${a} / ${R.length} 人　⏳ 還沒作答 ${un.length} 人${seatList(un)}</div>`;
+  } else { const done=new Set(fin(QV.n).map(r=>String(r.id))), un=R.filter(id=>!done.has(id)); foot=`<div>此島不逐題統計作答。⏳ 還沒完成這座島：${un.length} 人${seatList(un)}</div>`; }
+  el.innerHTML=`<div class="qvt"><button id="qvp" aria-label="上一題">◀</button><b>${data[QV.n-1].name}・第 ${QV.pos+1} / ${list.length} 題</b><button id="qvn" aria-label="下一題">▶</button><select id="qvs" aria-label="選擇題目">${list.map(([s,k],j)=>`<option value="${j}"${j===QV.pos?' selected':''}>${j+1}. ${esc(String(s[1]).replace(/^【[^】]*】/,'').slice(0,18))}</option>`).join('')}</select><button id="qvr">${rv?'🙈 隱藏答案':'👁 顯示答案'}</button><label><input type="checkbox" id="qvk"${showSeat?' checked':''}> 顯示座號</label><button id="qvx" aria-label="關閉">✕</button></div><div class="qvb">${src?`<img src="${src}" alt="">`:''}<div class="qvc"><h2>${esc(st[1])}</h2>${body}</div></div><div class="qvf">${foot}</div>`;
+  $('#qvp').onclick=()=>{QV.pos--; QV.reveal=false; drawQV()}; $('#qvn').onclick=()=>{QV.pos++; QV.reveal=false; drawQV()};
+  $('#qvs').onchange=e=>{QV.pos=+e.target.value; QV.reveal=false; drawQV()}; $('#qvr').onclick=()=>{QV.reveal=!QV.reveal; drawQV()};
+  $('#qvk').onchange=e=>{showSeat=e.target.checked; $('#seat').checked=showSeat; render()}; $('#qvx').onclick=closeQV;
+}
+addEventListener('keydown',e=>{if(!QV||(document.activeElement&&document.activeElement.tagName==='SELECT'))return; if(e.key==='ArrowRight'){QV.pos++;QV.reveal=false;drawQV()} else if(e.key==='ArrowLeft'){QV.pos--;QV.reveal=false;drawQV()} else if(e.key==='Escape')closeQV()});
+try{$('#rst').value=localStorage.getItem(RK)||''}catch(e){}
+$('#rsb').onclick=()=>{try{localStorage.setItem(RK,$('#rst').value.trim())}catch(e){} $('#rsn').textContent=`名單共 ${rosterAll().length} 人`; render();};
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('#back').onclick=home; $('#handle').onclick=()=>panel.classList.toggle('open');
